@@ -1028,7 +1028,7 @@ body{
     if (!SESION.token) { cb([]); return; }
     api('conteo-mis-conteos', { token: SESION.token }).then(function(res){
       var filas = (res.ok && res.data && res.data.data) ? res.data.data.map(function(c){
-        return { id: c.id, fecha: c.fecha, hora: horaDe(c.created_at), cod: c.codigo, cant: Number(c.cantidad_contada), diferencia: Number(c.diferencia), estado: c.estado, desc: c.productos ? c.productos.descripcion : '' };
+        return { id: c.id, fecha: c.fecha, hora: horaDe(c.created_at), cod: c.codigo, cant: Number(c.cantidad_contada), diferencia: Number(c.diferencia), estado: c.estado, desc: c.productos ? c.productos.descripcion : '', precio: c.productos ? (Number(c.productos.precio_lista_1) || 0) : 0 };
       }) : [];
       cb(filas);
     }).catch(function(){ cb([]); });
