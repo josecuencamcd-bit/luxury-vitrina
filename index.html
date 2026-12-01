@@ -144,6 +144,14 @@ body{
 .filaConteo.compacta .cod{font-size:7.5px;}
 .filaConteo.compacta .hora{font-size:7.5px;}
 .filaConteo.compacta .cant{font-size:11px;}
+/* Resalta, en la lista de editar/borrar, cuál línea corresponde a un
+   producto con SOBRA o FALTA real — para no modificar la equivocada
+   cuando hay varias líneas del mismo código ese día. */
+.filaConteo.compacta.hlSobra{border-left:4px solid #995900;background:#fff6e6;}
+.filaConteo.compacta.hlFalta{border-left:4px solid #990000;background:#fdeded;}
+.filaConteo.compacta .estadoMini{display:inline-block;margin-left:6px;font-size:7.5px;font-weight:800;padding:1px 5px;border-radius:5px;vertical-align:middle;}
+.filaConteo.compacta .estadoMini.sobra{background:#ffe6b3;color:#995900;}
+.filaConteo.compacta .estadoMini.falta{background:#f5cccc;color:#990000;}
 
 
 .toast{
@@ -1028,7 +1036,7 @@ body{
     if (!SESION.token) { cb([]); return; }
     api('conteo-mis-conteos', { token: SESION.token }).then(function(res){
       var filas = (res.ok && res.data && res.data.data) ? res.data.data.map(function(c){
-        return { id: c.id, fecha: c.fecha, hora: horaDe(c.created_at), cod: c.codigo, cant: Number(c.cantidad_contada), diferencia: Number(c.diferencia), estado: c.estado, desc: c.productos ? c.productos.descripcion : '', precio: c.productos ? (Number(c.productos.precio_lista_1) || 0) : 0 };
+        return { id: c.id, fecha: c.fecha, hora: horaDe(c.created_at), cod: c.codigo, cant: Number(c.cantidad_contada), diferencia: Number(c.diferencia), estado: c.estado, estadoReal: c.estado_real, diferenciaReal: c.diferencia_real, desc: c.productos ? c.productos.descripcion : '', precio: c.productos ? (Number(c.productos.precio_lista_1) || 0) : 0 };
       }) : [];
       cb(filas);
     }).catch(function(){ cb([]); });
@@ -1109,8 +1117,14 @@ body{
             '<button data-accion="editar" data-id="' + idStr + '">✏️ Modificar</button>' +
             '<button class="danger" data-accion="borrar" data-id="' + idStr + '">🗑️ Borrar</button>' +
           '</div>');
-      return '<div class="filaConteo compacta" data-fila="' + idStr + '">' +
-        '<div class="top">' + chk + '<div class="info"><div class="cod">' + c.cod + '</div>' +
+      // Resalta la fila cuando el código tiene SOBRA/FALTA real acumulada
+      // (no solo esta línea) — para saber, de un vistazo, cuál producto
+      // es el que se está por modificar o borrar entre varias líneas.
+      var claseResalte = '', badge = '';
+      if (c.estadoReal === 'SOBRA') { claseResalte = ' hlSobra'; badge = '<span class="estadoMini sobra">SOBRA ' + Math.abs(Number(c.diferenciaReal) || 0) + '</span>'; }
+      else if (c.estadoReal === 'FALTA') { claseResalte = ' hlFalta'; badge = '<span class="estadoMini falta">FALTA ' + Math.abs(Number(c.diferenciaReal) || 0) + '</span>'; }
+      return '<div class="filaConteo compacta' + claseResalte + '" data-fila="' + idStr + '">' +
+        '<div class="top">' + chk + '<div class="info"><div class="cod">' + c.cod + badge + '</div>' +
         '<div class="desc2">' + esc(c.desc || 'Código no encontrado') + '</div>' +
         '<div class="hora">' + c.hora + '</div></div>' +
         '<div class="cant">' + c.cant + '</div></div>' +
