@@ -845,7 +845,9 @@ body{
         var txt = p.estado === 'CUADRA' ? 'CUADRA' : (p.estado + ' ' + Math.abs(Number(p.diferencia)||0));
         estBadge = '<div class="estadoConteo ' + clase + '">' + txt + '</div>';
       }
+      var valorTxt = (Number(p.precio_lista_1) > 0) ? clp(Number(p.precio_lista_1)) : '—';
       el.innerHTML = '<div class="ficha"><div class="desc">' + esc(p.descripcion) + '</div>' +
+        '<div style="font-size:11px;color:var(--ink-soft);margin-top:-4px;margin-bottom:8px">Valor: <b style="color:var(--gold);font-size:13px">' + valorTxt + '</b></div>' +
         '<div class="nums">' +
           '<div class="num"><b>' + (Number(p.stock)||0) + '</b><span>Esperado</span></div>' +
           '<div class="num"><b>' + (Number(p.contado_total)||0) + '</b><span>Contado total</span></div>' +
@@ -868,8 +870,10 @@ body{
       } else {
         est = { txt:'Verificando total real…', clase:'nocontado' };
       }
+      var valorLinea = (Number(c.precio) > 0) ? '<div class="desc2" style="color:var(--gold)">' + clp(Number(c.precio)) + '</div>' : '';
       return '<div class="filaConteo"><div class="top"><div class="info"><div class="cod">' + c.cod + '</div>' +
         '<div class="desc2">' + esc(c.desc || 'Código no encontrado') + '</div>' +
+        valorLinea +
         '<div class="hora">' + c.hora + '</div></div>' +
         '<div class="cant">' + c.cant + '</div></div>' +
         '<div class="estadoConteo ' + est.clase + '" style="margin-top:5px;padding:4px;font-size:10px">' + est.txt + '</div></div>';
@@ -942,7 +946,8 @@ body{
       // (inventario-consultar lo suma) para no mostrar un "FALTA" falso
       // cuando entre todas las líneas de ese código en realidad cuadra o
       // sobra.
-      var entrada = { id: d.id, fecha: d.fecha, hora: hora, cod: d.codigo, cant: Number(d.cantidad_contada), diferencia: Number(d.diferencia), estado: d.estado, desc: d.descripcion, created_at: d.created_at };
+      var precioLinea = (PRODUCTO_ACTUAL_INV && PRODUCTO_ACTUAL_INV.codigo === d.codigo) ? Number(PRODUCTO_ACTUAL_INV.precio_lista_1) || 0 : 0;
+      var entrada = { id: d.id, fecha: d.fecha, hora: hora, cod: d.codigo, cant: Number(d.cantidad_contada), diferencia: Number(d.diferencia), estado: d.estado, desc: d.descripcion, precio: precioLinea, created_at: d.created_at };
       MIS_CONTEOS.unshift(entrada);
       renderResumenInv();
       toast('Guardado: ' + cod + ' × ' + cant + ' — verificando total real…');
