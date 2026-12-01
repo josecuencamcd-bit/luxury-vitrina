@@ -94,6 +94,14 @@ body{
 .chip{font-size:11.5px;padding:7px 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink-soft);cursor:pointer;font-weight:600;}
 .chip:hover{border-color:var(--gold);}
 
+.buscaDescWrap{position:relative;}
+.buscaDescResultados{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--card);border:1px solid var(--card-border);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);max-height:260px;overflow-y:auto;}
+.buscaDescResultados .item{padding:9px 11px;border-bottom:1px solid var(--line);cursor:pointer;}
+.buscaDescResultados .item:last-child{border-bottom:none;}
+.buscaDescResultados .item:hover,.buscaDescResultados .item:active{background:var(--bg);}
+.buscaDescResultados .item .cod{font-size:11px;font-weight:700;color:var(--gold);}
+.buscaDescResultados .item .desc{font-size:13px;color:var(--ink);margin-top:1px;}
+.buscaDescResultados .vacio{padding:11px;font-size:12.5px;color:var(--ink-soft);text-align:center;}
 .ficha{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:13px;margin-top:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
 .ficha .desc{font-size:13.5px;font-weight:700;margin-bottom:8px;color:var(--ink);}
 .precio{text-align:center;margin:6px 0;}
@@ -317,6 +325,10 @@ body{
         <main class="appMain" id="pInv">
           <div class="lbl">Código</div>
           <input class="inp" id="invCodigo" inputmode="numeric" placeholder="Escanea o escribe · ej. 100052" autocomplete="off">
+          <div class="buscaDescWrap">
+            <input class="inp" id="invBuscarDesc" placeholder="¿No tienes el código? Busca por nombre…" autocomplete="off" style="margin-top:6px">
+            <div id="invBuscarResultados" hidden></div>
+          </div>
           <div class="lbl">Cantidad contada</div>
           <input class="inp" id="invCantidad" type="number" inputmode="numeric" min="0" placeholder="0">
           <div id="invFicha"><div class="vacia"><b>Ingresa un código</b>Prueba con 100052, 100053 o 103050.</div></div>
@@ -865,6 +877,44 @@ body{
   }
   $('invCodigo').addEventListener('change', buscarInv);
   $('invCodigo').addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); buscarInv(); $('invCantidad').focus(); } });
+
+  // Buscador por nombre/descripción: para cuando el código no está visible
+  // en el producto. Usa el mismo endpoint (inventario-consultar?q=...) que
+  // ya existía en el backend para esto.
+  var TIMER_BUSCAR_DESC = null;
+  function cerrarBuscaDesc(){ $('invBuscarResultados').hidden = true; $('invBuscarResultados').innerHTML = ''; }
+  function elegirProductoBuscado(codigo){
+    cerrarBuscaDesc();
+    $('invBuscarDesc').value = '';
+    $('invCodigo').value = codigo;
+    buscarInv();
+    $('invCantidad').focus();
+  }
+  function ejecutarBusquedaDesc(texto){
+    var url = SUPABASE_URL + '/functions/v1/inventario-consultar?q=' + encodeURIComponent(texto) + '&limit=8' + (SESION.token ? '&token=' + encodeURIComponent(SESION.token) : '');
+    fetch(url, { headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY } })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        var lista = (j && j.data) || [];
+        var cont = $('invBuscarResultados');
+        if (!lista.length) { cont.innerHTML = '<div class="vacio">Sin resultados para "' + esc(texto) + '"</div>'; cont.hidden = false; return; }
+        cont.innerHTML = lista.map(function(p){
+          return '<div class="item" data-cod="' + esc(p.codigo) + '"><div class="cod">' + esc(p.codigo) + '</div><div class="desc">' + esc(p.descripcion || '') + '</div></div>';
+        }).join('');
+        Array.prototype.forEach.call(cont.querySelectorAll('.item'), function(it){
+          it.addEventListener('mousedown', function(e){ e.preventDefault(); elegirProductoBuscado(it.getAttribute('data-cod')); });
+        });
+        cont.hidden = false;
+      }).catch(function(){ cerrarBuscaDesc(); });
+  }
+  $('invBuscarDesc').addEventListener('input', function(){
+    var texto = $('invBuscarDesc').value.trim();
+    clearTimeout(TIMER_BUSCAR_DESC);
+    if (texto.length < 2) { cerrarBuscaDesc(); return; }
+    TIMER_BUSCAR_DESC = setTimeout(function(){ ejecutarBusquedaDesc(texto); }, 300);
+  });
+  $('invBuscarDesc').addEventListener('blur', function(){ setTimeout(cerrarBuscaDesc, 150); });
+  $('invBuscarDesc').addEventListener('keydown', function(e){ if (e.key === 'Escape') cerrarBuscaDesc(); });
   $('invCantidad').addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); $('invGuardar').click(); } });
   $('invGuardar').onclick = function(){
     var cod = $('invCodigo').value.trim(), cant = $('invCantidad').value;
